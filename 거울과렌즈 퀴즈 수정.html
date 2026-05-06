@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>✨ 거울 & 렌즈 마스터 챌린지 ✨</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Nanum+Gothic:wght@400;700;800&display=swap');
+
+        body {
+            font-family: 'Nanum Gothic', sans-serif;
+            background-color: #f0f7ff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            color: #333;
+            overflow-x: hidden;
+        }
+
+        .quiz-container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 25px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+            max-width: 600px;
+            width: 90%;
+            text-align: center;
+            position: relative;
+            z-index: 1;
+        }
+
+        h1 {
+            color: #4a90e2;
+            font-size: 1.8rem;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 12px;
+            background-color: #eee;
+            border-radius: 10px;
+            margin-bottom: 25px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4facfe 0%, #00f2fe 100%);
+            width: 0%;
+            transition: width 0.4s ease-out;
+        }
+
+        #q-number {
+            font-size: 1rem;
+            font-weight: 800;
+            color: #4a90e2;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+
+        .question {
+            font-size: 1.3rem;
+            font-weight: 700;
+            margin-bottom: 30px;
+            line-height: 1.6;
+            word-break: keep-all;
+        }
+
+        .options {
+            display: grid;
+            gap: 15px;
+        }
+
+        .option-btn {
+            padding: 18px;
+            font-size: 1.05rem;
+            border: 2px solid #eef2f7;
+            border-radius: 15px;
+            background-color: #fcfdfe;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            font-family: 'Nanum Gothic', sans-serif;
+            font-weight: 600;
+            color: #444;
+        }
+
+        .option-btn:hover {
+            background-color: #fff;
+            border-color: #4a90e2;
+            color: #4a90e2;
+            transform: scale(1.02);
+            box-shadow: 0 5px 15px rgba(74, 144, 226, 0.15);
+        }
+
+        /* 모달 팝업 */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(0,0,0,0.6);
+            backdrop-filter: blur(4px);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background-color: white;
+            padding: 40px 30px;
+            border-radius: 30px;
+            text-align: center;
+            max-width: 400px;
+            width: 85%;
+            animation: popUp 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        }
+
+        @keyframes popUp {
+            from { transform: translateY(20px) scale(0.8); opacity: 0; }
+            to { transform: translateY(0) scale(1); opacity: 1; }
+        }
+
+        .modal-icon { font-size: 5rem; margin-bottom: 15px; }
+        .modal-msg { font-size: 1.4rem; font-weight: 800; margin-bottom: 20px; }
+        .modal-hint { 
+            font-size: 1rem; 
+            color: #555; 
+            margin-bottom: 30px; 
+            line-height: 1.6;
+            background: #f8fbff;
+            padding: 15px;
+            border-radius: 15px;
+        }
+
+        .next-btn {
+            background: linear-gradient(135deg, #4a90e2 0%, #357abd 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.1rem;
+            border-radius: 50px;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(74, 144, 226, 0.3);
+        }
+
+        .result-screen { display: none; }
+        .result-screen h2 { margin-top: 20px; color: #333; }
+    </style>
+</head>
+<body>
+
+<div class="quiz-container" id="quiz">
+    <div id="quiz-header">
+        <h1 id="category-title">🔍 빛의 마법 챌린지</h1>
+        <div class="progress-bar"><div class="progress-fill" id="progress"></div></div>
+        <div id="q-number">Level 1</div>
+        <div class="question" id="question">문제를 불러오고 있습니다...</div>
+        <div class="options" id="options"></div>
+    </div>
+
+    <div class="result-screen" id="result-screen">
+        <div style="font-size: 6rem;">👑</div>
+        <h2>도전 완료! 넌 빛의 마스터야!</h2>
+        <p style="font-size: 1.8rem; font-weight: 800; color: #4a90e2; margin: 20px 0;">점수: <span id="score">0</span> / 30</p>
+        <button onclick="location.reload()" class="next-btn">처음부터 다시하기 🔄</button>
+    </div>
+</div>
+
+<div class="modal" id="modal">
+    <div class="modal-content">
+        <div class="modal-icon" id="modal-icon">✅</div>
+        <div class="modal-msg" id="modal-msg">정답이야!</div>
+        <div class="modal-hint" id="modal-hint">설명...</div>
+        <button class="next-btn" onclick="nextQuestion()">다음 레벨로 🚀</button>
+    </div>
+</div>
+
+<script>
+    const questions = [
+        // 1~15: 거울 관련 문제
+        { q: "🪞 평면거울 속에 비친 내 모습! 다음 중 맞는 설명은?", a: ["실제 나보다 훨씬 크게 보인다. 😎", "좌우가 바뀌어 보이지 않는다. 🙅‍♂️", "거울 속 상의 크기는 실제와 항상 같다! ✨", "뒤로 멀리 가면 상이 점점 커진다. 🏃‍♂️"], c: 2, h: "평면거울은 있는 그대로의 크기를 보여준답니다! 좌우만 반대로 보이죠." },
+        { q: "🚗 도로 모퉁이의 '볼록 거울'! 이 녀석의 진짜 능력은?", a: ["빛을 한 점으로 쏘옥~ 모은다. 🔦", "항상 거꾸로 선 모습을 보여준다. 🙃", "엄청 넓은 범위를 한눈에 보여준다! 🌎", "멀리 있는 건 안 보여준다. 🛑"], c: 2, h: "볼록 거울은 작게 보여주는 대신 시야가 확 트여서 사고 방지에 최고예요!" },
+        { q: "🥄 오목 거울을 코앞까지 아주 가까이 대면 어떻게 보일까?", a: ["개미처럼 작고 거꾸로 보인다. 🐜", "돋보기처럼 크고 똑바로 보인다! 🔍", "그냥 평소랑 똑같다. 😐", "너무 커서 형체도 안 보인다. 🌫️"], c: 1, h: "오목 거울은 가까이서 보면 확대되어 보인답니다. 치과 거울이 바로 이거예요!" },
+        { q: "🎸 빛이 물체 표면에서 튕겨 나오는 현상은?", a: ["굴절", "반사", "분산", "합성"], c: 1, h: "거울의 핵심 원리! 벽에 공을 던지면 튕겨 나오는 것과 같죠." },
+        { q: "🚍 자동차 사이드미러에 주로 쓰이는 거울은?", a: ["오목 거울", "평면 거울", "볼록 거울", "이중 거울"], c: 2, h: "더 넓은 사각지대를 확인해야 하니까 볼록 거울을 써요!" },
+        { q: "🔥 오목 거울이 빛을 모으는 성질을 이용한 장치는?", a: ["태양열 조리기", "도로 반사경", "잠망경", "안경"], c: 0, h: "나란한 햇빛을 한 점으로 모아 열을 발생시켜요!" },
+        { q: "🙌 평면거울 앞에서 내가 오른손을 들면?", a: ["오른손", "왼손", "양손", "안 보임"], c: 1, h: "거울 속의 나는 나와 마주 보고 있어서 왼손을 든 것처럼 보여요!" },
+        { q: "🚲 볼록 거울로 먼 곳을 볼 때 상의 모습은?", a: ["크고 거꾸로", "작고 바로 선 모양", "크고 바로 선 모양", "원래 크기"], c: 1, h: "볼록 거울은 언제나 물체보다 작고 바른 상을 보여줍니다." },
+        { q: "📏 빛의 반사에서 입사각과 반사각의 크기는?", a: ["입사각이 큼", "반사각이 큼", "항상 같다", "더하면 90도"], c: 2, h: "반사의 법칙! 들어온 각도만큼 그대로 나갑니다." },
+        { q: "🥄 오목 거울로 먼 곳의 물체를 보면?", a: ["크고 바로 선 모양", "작고 바로 선 모양", "작고 거꾸로 선 모양", "원래 크기"], c: 2, h: "숟가락 안쪽을 멀리서 보세요. 얼굴이 거꾸로 뒤집혀 보일걸요?" },
+        { q: "🔦 손전등 안쪽에서 빛을 앞으로 쏴주는 거울은?", a: ["오목 거울", "볼록 거울", "평면 거울", "유리"], c: 0, h: "전구의 빛을 한 방향으로 나란하게 모아 멀리 보내줘요!" },
+        { q: "📏 거울과 나 사이 거리 vs 거울과 상 사이 거리는?", a: ["내가 더 멀다", "상이 더 멀다", "둘은 항상 같다", "상황마다 다르다"], c: 2, h: "거울을 사이에 두고 나와 상은 같은 거리에 있어요!" },
+        { q: "🏪 편의점 구석에 달린 도난 방지용 거울은?", a: ["평면 거울", "볼록 거울", "오목 거울", "특수 거울"], c: 1, h: "좁은 매장을 한눈에 다 보려면 볼록 거울이 필수!" },
+        { q: "✨ 빛을 나란히 받아서 사방으로 퍼뜨리는 거울은?", a: ["오목 거울", "볼록 거울", "평면 거울", "없음"], c: 1, h: "밖으로 굽은 면이 빛을 퍼뜨리는 성질을 가졌어요." },
+        { q: "☀️ 오목 거울로 종이를 태울 때 가장 뜨거운 지점은?", a: ["거울 바로 뒤", "초점(빛이 모이는 곳)", "거울 가장자리", "손잡이"], c: 1, h: "모든 빛이 뭉치는 그 지점! 거기가 바로 초점이에요." },
+
+        // 16~30: 렌즈 관련 문제
+        { q: "🔮 가운데가 볼록한 '볼록 렌즈'의 성질은?", a: ["가운데가 얇다", "빛을 퍼뜨린다", "빛을 모아준다", "항상 작게 보임"], c: 2, h: "돋보기처럼 빛을 한 점으로 모으는 게 전공이죠!" },
+        { q: "👓 오목 렌즈로 물체를 볼 때의 특징은?", a: ["항상 작고 바로 선 상", "항상 크고 바로 선 상", "멀어지면 거꾸로 됨", "크기가 똑같음"], c: 0, h: "오목 렌즈는 세상을 작고 귀엽게, 하지만 똑바로 보여줘요." },
+        { q: "🔍 돋보기를 책에 가까이 대고 보면 글씨가?", a: ["작아진다", "커지고 똑바로 보인다", "거꾸로 뒤집힌다", "안 보인다"], c: 1, h: "확대해서 보려고 쓰는 거니까요! 크게 보입니다." },
+        { q: "🌊 빛이 다른 물질을 통과하며 꺾이는 현상은?", a: ["반사", "굴절", "직진", "분산"], c: 1, h: "물속의 다리가 짧아 보이는 이유! 바로 굴절 때문이에요." },
+        { q: "🍿 볼록 렌즈에서 물체가 아주 멀어지면?", a: ["더 커짐", "작고 거꾸로 뒤집힘", "계속 바로 서 있음", "투명해짐"], c: 1, h: "초점보다 멀어지면 상이 거꾸로 맺히게 돼요." },
+        { q: "🤓 근시(먼 게 안 보임) 친구들의 안경 렌즈는?", a: ["볼록 렌즈", "오목 렌즈", "평면 유리", "돋보기"], c: 1, h: "빛을 미리 퍼뜨려서 눈 뒤쪽 망막에 딱 맞게 해줘요." },
+        { q: "📷 카메라나 현미경에 꼭 들어가는 렌즈는?", a: ["오목 렌즈", "볼록 렌즈", "평면 유리", "선글라스"], c: 1, h: "빛을 모아서 사진을 찍거나 확대해야 하니까 볼록 렌즈!" },
+        { q: "📉 오목 렌즈의 모양은?", a: ["가운데가 두껍다", "가운데가 얇다", "두께가 일정하다", "세모나다"], c: 1, h: "안으로 쏙 들어간 오목한 배를 생각하세요!" },
+        { q: "💧 물방울이나 물이 든 유리컵은 어떤 렌즈 역할?", a: ["오목 렌즈", "볼록 렌즈", "평면 렌즈", "없음"], c: 1, h: "표면이 밖으로 굽어 있어서 볼록 렌즈처럼 빛을 모아요." },
+        { q: "🌞 볼록 렌즈로 종이를 태우려면 무엇이 필요한가?", a: ["시원한 바람", "강렬한 햇빛", "어두운 밤", "돋보기 색칠하기"], c: 1, h: "햇빛의 에너지를 한 점으로 모아야 불이 붙겠죠?" },
+        { q: "🛠️ 정밀한 작업을 하는 시계 수리공의 도구는?", a: ["오목 렌즈", "볼록 렌즈 확대경", "평면 거울", "잠망경"], c: 1, h: "작은 부품을 크게 봐야 하니까 루페(볼록 렌즈)를 써요." },
+        { q: "🤝 모든 렌즈가 공통적으로 이용하는 원리는?", a: ["빛의 반사", "빛의 굴절", "빛의 흡수", "빛의 소멸"], c: 1, h: "렌즈 패밀리는 '굴절'을 이용해 마법을 부린답니다." },
+        { q: "🏃 렌즈에서 빛이 꺾이는(굴절) 진짜 이유는?", a: ["렌즈가 딱딱해서", "물질마다 빛의 속도가 달라서", "렌즈가 빛을 싫어해서", "우연히"], c: 1, h: "공기보다 유리에서 빛의 속도가 느려지기 때문이에요!" },
+        { q: "🏞️ 오목 렌즈로 먼 풍경을 보면?", a: ["엄청 크게 보임", "작고 똑바로 보임", "거꾸로 보임", "안 보임"], c: 1, h: "오목 렌즈는 거리에 상관없이 항상 바로 선 작은 상!" },
+        { q: "🌀 볼록 렌즈를 눈에서 멀리 떼면 상이 어떻게 될까?", a: ["계속 커짐", "거꾸로 뒤집혀 보인다", "안 변함", "작아지고 바로 선다"], c: 1, h: "초점을 벗어나는 순간, 세상이 휙 뒤집혀 보인답니다!" }
+    ];
+
+    let currentIdx = 0;
+    let score = 0;
+
+    function loadQuestion() {
+        const q = questions[currentIdx];
+        document.getElementById("q-number").innerText = `Level ${currentIdx + 1}`;
+        document.getElementById("question").innerText = q.q;
+        document.getElementById("category-title").innerText = currentIdx < 15 ? "🪞 거울의 반사 챌린지" : "🔮 렌즈의 굴절 챌린지";
+        
+        const optionsDiv = document.getElementById("options");
+        optionsDiv.innerHTML = "";
+        q.a.forEach((opt, index) => {
+            const btn = document.createElement("button");
+            btn.className = "option-btn";
+            btn.innerText = opt;
+            btn.onclick = () => checkAnswer(index);
+            optionsDiv.appendChild(btn);
+        });
+
+        document.getElementById("progress").style.width = `${((currentIdx) / 30) * 100}%`;
+    }
+
+    function checkAnswer(idx) {
+        const q = questions[currentIdx];
+        const modal = document.getElementById("modal");
+        const modalIcon = document.getElementById("modal-icon");
+        const modalMsg = document.getElementById("modal-msg");
+        const modalHint = document.getElementById("modal-hint");
+
+        if (idx === q.c) {
+            score++;
+            modalIcon.innerText = "✅";
+            modalMsg.innerText = "와우! 정답이야! 대단한데?";
+            modalMsg.style.color = "#4caf50";
+        } else {
+            modalIcon.innerText = "❌";
+            modalMsg.innerText = "아쉽다! 정답을 확인해봐.";
+            modalMsg.style.color = "#f44336";
+        }
+        modalHint.innerText = q.h;
+        modal.style.display = "flex";
+    }
+
+    function nextQuestion() {
+        document.getElementById("modal").style.display = "none";
+        currentIdx++;
+        if (currentIdx < questions.length) {
+            loadQuestion();
+        } else {
+            showResult();
+        }
+    }
+
+    function showResult() {
+        document.getElementById("quiz-header").style.display = "none";
+        const resultScreen = document.getElementById("result-screen");
+        resultScreen.style.display = "block";
+        document.getElementById("score").innerText = score;
+        document.getElementById("progress").style.width = "100%";
+    }
+
+    loadQuestion();
+</script>
+
+</body>
+</html>
