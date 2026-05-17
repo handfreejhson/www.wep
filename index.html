@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>열 전달의 비밀: 전도 · 대류 · 복사</title>
+    <style>
+        :root {
+            --primary: #4a90e2;
+            --conduction: #ff6b6b;
+            --convection: #4ecdc4;
+            --radiation: #ffbe0b;
+            --dark: #2f3e46;
+            --light: #f8f9fa;
+            --success: #2a9d8f;
+            --danger: #e63946;
+        }
+
+        body {
+            font-family: 'Malgun Gothic', sans-serif;
+            line-height: 1.6;
+            color: var(--dark);
+            background-color: #f0f2f5;
+            margin: 0;
+            padding: 0;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 30px auto;
+            background: white;
+            padding: 40px;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        }
+
+        header {
+            text-align: center;
+            border-bottom: 3px solid var(--primary);
+            padding-bottom: 20px;
+            margin-bottom: 40px;
+        }
+
+        header h1 {
+            color: var(--primary);
+            margin: 0;
+            font-size: 2.5rem;
+        }
+
+        header p {
+            color: #6c757d;
+            margin-top: 10px;
+            font-size: 1.1rem;
+        }
+
+        .section-title {
+            border-left: 5px solid var(--primary);
+            padding-left: 15px;
+            color: var(--dark);
+            margin-top: 50px;
+            margin-bottom: 20px;
+        }
+
+        /* 1. 개념 카드 */
+        .card-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        .concept-card {
+            background: var(--light);
+            border-radius: 12px;
+            padding: 25px;
+            border-top: 6px solid var(--primary);
+            transition: transform 0.3s;
+        }
+
+        .concept-card:hover { transform: translateY(-5px); }
+        .card-conduction { border-top-color: var(--conduction); }
+        .card-convection { border-top-color: var(--convection); }
+        .card-radiation { border-top-color: var(--radiation); }
+
+        .concept-card h3 { margin-top: 0; font-size: 1.4rem; }
+
+        /* 2. 대류 시뮬레이터 */
+        .sim-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 30px;
+            background: var(--light);
+            padding: 25px;
+            border-radius: 12px;
+        }
+
+        .room-box {
+            background: white;
+            border: 3px solid #dee2e6;
+            border-radius: 8px;
+            height: 300px;
+            position: relative;
+            overflow: hidden;
+            cursor: pointer;
+            transition: border-color 0.3s;
+        }
+        .room-box:hover { border-color: var(--primary); }
+
+        .appliance {
+            position: absolute;
+            padding: 10px 18px;
+            color: white;
+            font-weight: bold;
+            border-radius: 5px;
+            font-size: 1rem;
+            z-index: 10;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        .heater { background: var(--danger); bottom: 15px; right: 15px; }
+        .cooler { background: #00b4d8; top: 15px; right: 15px; }
+
+        .arrow-svg {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            display: none;
+        }
+
+        @keyframes dash {
+            to { stroke-dashoffset: -40; }
+        }
+
+        /* 3. 분류 활동 */
+        .match-container {
+            background: var(--light);
+            padding: 25px;
+            border-radius: 12px;
+        }
+
+        .items-pool {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 25px;
+            padding: 15px;
+            background: white;
+            border: 2px dashed #ced4da;
+            border-radius: 8px;
+            min-height: 60px;
+        }
+
+        .drag-item {
+            background: white;
+            border: 2px solid var(--dark);
+            padding: 10px 16px;
+            border-radius: 20px;
+            cursor: grab;
+            user-select: none;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .targets-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .target-box {
+            background: white;
+            border: 2px solid #dee2e6;
+            border-radius: 8px;
+            padding: 20px;
+            min-height: 150px;
+        }
+
+        .target-box h4 { margin-top: 0; margin-bottom: 15px; text-align: center; }
+        .target-conduction { border-top: 5px solid var(--conduction); }
+        .target-convection { border-top: 5px solid var(--convection); }
+        .target-radiation { border-top: 5px solid var(--radiation); }
+        .target-box.hover { border-color: var(--primary); background: #f1f7fe; }
+
+        .btn-group {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 25px;
+        }
+
+        .btn {
+            padding: 12px 25px;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.2s;
+        }
+        .btn-primary { background: var(--primary); }
+        .btn-primary:hover { background: #357abd; }
+        .btn-secondary { background: #6c757d; }
+        .btn-secondary:hover { background: #5a6268; }
+
+        .result-msg {
+            text-align: center;
+            font-weight: bold;
+            margin-top: 15px;
+            font-size: 1.1rem;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>🔥 열의 전달과 우리 생활</h1>
+        <p>전도, 대류, 복사의 원리를 이해하고 일상 속 과학을 마스터해 봅시다.</p>
+    </header>
+
+    <h2 class="section-title">1. 핵심 개념 다시보기</h2>
+    <div class="card-container">
+        <div class="concept-card card-conduction">
+            <h3>🔴 전도 (Conduction)</h3>
+            <p><strong>고체</strong>에서 입자의 운동이 이웃한 입자로 연쇄적으로 전달되어 열이 이동하는 방식입니다.</p>
+        </div>
+        <div class="concept-card card-convection">
+            <h3>🔵 대류 (Convection)</h3>
+            <p><strong>액체나 기체</strong>에서 열을 얻은 입자가 <strong>직접 이동</strong>하면서 열을 전달하는 방식입니다.</p>
+        </div>
+        <div class="concept-card card-radiation">
+            <h3>🟡 복사 (Radiation)</h3>
+            <p>열이 물질을 거치지 않고 <strong>빛이나 전자기파 형태 등으로 직접 이동</strong>하는 방식입니다.</p>
+        </div>
+    </div>
+
+    <h2 class="section-title">2. [가상 가동] 냉난방기 클릭하여 대류 확인하기</h2>
+    <p>아래의 방(가전제품 부근)을 클릭하면 <strong>냉난방기 스위치가 켜지며 대류 화살표 흐름이 자동으로 생성</strong>됩니다.</p>
+    
+    <div class="sim-container">
+        <div style="text-align: center;">
+            <h3>겨울철 난방기 (아래쪽)</h3>
+            <div class="room-box" id="roomHeater" onclick="toggleHeater()">
+                <div class="appliance heater">🔥 난방기 껐음</div>
+                <svg class="arrow-svg" id="svgHeater" viewBox="0 0 400 300">
+                    <path d="M 330 230 L 330 50 L 50 50 L 50 250 L 300 250" fill="none" stroke="red" stroke-width="5" stroke-dasharray="10, 5" style="animation: dash 2s linear infinite;" />
+                    <polygon points="330,40 322,55 338,55" fill="red" />
+                    <polygon points="40,50 55,42 55,58" fill="red" />
+                    <polygon points="50,260 42,245 58,245" fill="blue" />
+                    <polygon points="310,250 295,242 295,258" fill="blue" />
+                </svg>
+            </div>
+        </div>
+        <div style="text-align: center;">
+            <h3>여름철 냉방기 (위쪽)</h3>
+            <div class="room-box" id="roomCooler" onclick="toggleCooler()">
+                <div class="appliance cooler">❄️ 냉방기 껐음</div>
+                <svg class="arrow-svg" id="svgCooler" viewBox="0 0 400 300">
+                    <path d="M 330 70 L 330 250 L 50 250 L 50 50 L 300 50" fill="none" stroke="#00b4d8" stroke-width="5" stroke-dasharray="10, 5" style="animation: dash 2s linear infinite;" />
+                    <polygon points="330,260 322,245 338,245" fill="#00b4d8" />
+                    <polygon points="40,250 55,242 55,258" fill="#00b4d8" />
+                    <polygon points="50,40 42,55 58,55" fill="red" />
+                    <polygon points="310,50 295,42 295,58" fill="red" />
+                </svg>
+            </div>
+        </div>
+    </div>
+
+    <h2 class="section-title">3. 일상 속 열 전달 방식 분류하기</h2>
+    <p>알맞은 박스 안으로 카드를 드래그하거나 클릭하여 배치해 보세요.</p>
+    
+    <div class="match-container">
+        <div class="items-pool" id="itemsPool">
+            <div class="drag-item" draggable="true" id="item1" data-type="conduction">뜨거운 국에 넣은 숟가락이 뜨거워짐</div>
+            <div class="drag-item" draggable="true" id="item2" data-type="convection">주전자 밑을 끓이면 물 전체가 데워짐</div>
+            <div class="drag-item" draggable="true" id="item3" data-type="radiation">그늘에서 햇볕으로 나오면 따뜻해짐</div>
+            <div class="drag-item" draggable="true" id="item4" data-type="conduction">철제 의자가 나무 의자보다 차갑게 느껴짐</div>
+            <div class="drag-item" draggable="true" id="item5" data-type="convection">난방기를 켜면 방 전체가 훈훈해짐</div>
+            <div class="drag-item" draggable="true" id="item6" data-type="radiation">열화상 카메라로 인체의 열을 촬영함</div>
+        </div>
+
+        <div class="targets-container">
+            <div class="target-box target-conduction" data-accept="conduction">
+                <h4>전도 (고체)</h4>
+                <div class="box-content" id="boxConduction"></div>
+            </div>
+            <div class="target-box target-convection" data-accept="convection">
+                <h4>대류 (액체·기체 순환)</h4>
+                <div class="box-content" id="boxConvection"></div>
+            </div>
+            <div class="target-box target-radiation" data-accept="radiation">
+                <h4>복사 (직접 이동)</h4>
+                <div class="box-content" id="boxRadiation"></div>
+            </div>
+        </div>
+
+        <div class="btn-group">
+            <button class="btn btn-primary" onclick="checkMatching()">정답 확인하기</button>
+            <button class="btn btn-secondary" onclick="resetMatching()">다시 하기 (초기화)</button>
+        </div>
+        <div class="result-msg" id="resultMsg"></div>
+    </div>
+</div>
+
+<script>
+    // --- 2. 대류 시뮬레이터 제어 ---
+    let isHeaterOn = false;
+    let isCoolerOn = false;
+
+    function toggleHeater() {
+        const svg = document.getElementById('svgHeater');
+        const label = document.querySelector('.heater');
+        isHeaterOn = !isHeaterOn;
+        if(isHeaterOn) {
+            svg.style.display = 'block';
+            label.innerText = '🔥 난방기 가동중';
+            label.style.background = '#ff4d4d';
+        } else {
+            svg.style.display = 'none';
+            label.innerText = '🔥 난방기 껐음';
+            label.style.background = 'var(--danger)';
+        }
+    }
+
+    function toggleCooler() {
+        const svg = document.getElementById('svgCooler');
+        const label = document.querySelector('.cooler');
+        isCoolerOn = !isCoolerOn;
+        if(isCoolerOn) {
+            svg.style.display = 'block';
+            label.innerText = '❄️ 냉방기 가동중';
+            label.style.background = '#0077b6';
+        } else {
+            svg.style.display = 'none';
+            label.innerText = '❄️ 냉방기 껐음';
+            label.style.background = '#00b4d8';
+        }
+    }
+
+    // --- 3. 드래그 앤 드롭 및 분류/초기화 기능 ---
+    const dragItems = document.querySelectorAll('.drag-item');
+    const targetBoxes = document.querySelectorAll('.target-box');
+    const itemsPool = document.getElementById('itemsPool');
+    let draggedItem = null;
+
+    dragItems.forEach(item => {
+        item.addEventListener('dragstart', function() {
+            draggedItem = this;
+            setTimeout(() => this.style.opacity = '0.5', 0);
+        });
+        item.addEventListener('dragend', function() {
+            this.style.opacity = '1';
+            draggedItem = null;
+        });
+        item.addEventListener('click', function() {
+            if (this.parentNode.id === 'itemsPool') {
+                const type = this.getAttribute('data-type');
+                document.querySelector(`.target-\${type} .box-content`).appendChild(this);
+            } else {
+                itemsPool.appendChild(this);
+            }
+            this.style.borderColor = 'var(--dark)';
+        });
+    });
+
+    targetBoxes.forEach(box => {
+        box.addEventListener('dragover', function(e) { e.preventDefault(); this.classList.add('hover'); });
+        box.addEventListener('dragleave', function() { this.classList.remove('hover'); });
+        box.addEventListener('drop', function() {
+            this.classList.remove('hover');
+            this.querySelector('.box-content').appendChild(draggedItem);
+            draggedItem.style.borderColor = 'var(--dark)';
+        });
+    });
+
+    itemsPool.addEventListener('dragover', function(e) { e.preventDefault(); });
+    itemsPool.addEventListener('drop', function() { this.appendChild(draggedItem); draggedItem.style.borderColor = 'var(--dark)'; });
+
+    function checkMatching() {
+        let allCorrect = true;
+        let unplaced = document.querySelectorAll('#itemsPool .drag-item').length;
+
+        if (unplaced > 0) {
+            document.getElementById('resultMsg').style.color = '#f77f00';
+            document.getElementById('resultMsg').innerText = '⚠️ 아직 분류되지 않은 예시 카드가 남아있습니다!';
+            return;
+        }
+
+        targetBoxes.forEach(box => {
+            const acceptType = box.getAttribute('data-accept');
+            const items = box.querySelectorAll('.drag-item');
+            items.forEach(item => {
+                if (item.getAttribute('data-type') !== acceptType) {
+                    allCorrect = false;
+                    item.style.borderColor = 'var(--danger)';
+                } else {
+                    item.style.borderColor = 'var(--success)';
+                }
+            });
+        });
+
+        const msg = document.getElementById('resultMsg');
+        if (allCorrect) {
+            msg.style.color = 'var(--success)';
+            msg.innerText = '🎉 완벽합니다! 모든 일상 현상을 정확히 매칭하셨습니다!';
+        } else {
+            msg.style.color = 'var(--danger)';
+            msg.innerText = '❌ 틀린 항목이 있습니다. 빨간색 테두리로 변한 카드를 다시 정렬해 보세요.';
+        }
+    }
+
+    function resetMatching() {
+        const allItems = document.querySelectorAll('.drag-item');
+        allItems.forEach(item => {
+            itemsPool.appendChild(item);
+            item.style.borderColor = 'var(--dark)';
+        });
+        const msg = document.getElementById('resultMsg');
+        msg.innerText = '';
+    }
+</script>
+
+</body>
+</html>
